@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TCS Forecast Agent</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23101828'/%3E%3Cpath d='M8 22l5-6 4 3 7-9' stroke='%23fff' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="/static/vendor/chart.umd.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">TF</div>
+      <div>
+        <div class="brand-title">TCS Forecast Agent</div>
+        <div class="brand-sub">Quarterly filings + earnings calls → structured outlook</div>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="forecast" role="tab">Forecast</button>
+      <button class="tab" data-tab="documents" role="tab">Documents</button>
+      <button class="tab" data-tab="history" role="tab">History</button>
+      <a class="tab" href="/docs" target="_blank" rel="noopener">API docs ↗</a>
+    </nav>
+    <div class="status-pills" id="status-pills">
+      <span class="pill" id="pill-db"><span class="dot"></span>Database</span>
+      <span class="pill" id="pill-llm"><span class="dot"></span>LLM</span>
+      <span class="pill" id="pill-docs"><span class="dot"></span>Documents</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================ FORECAST ============================ -->
+    <section class="view active" id="view-forecast">
+      <div class="layout">
+        <aside class="panel run-panel">
+          <h2>New analysis</h2>
+          <label for="task">Analytical task</label>
+          <textarea id="task" rows="8"></textarea>
+          <div class="row">
+            <div>
+              <label for="quarters">Quarters</label>
+              <select id="quarters">
+                <option value="2">2</option>
+                <option value="3" selected>3</option>
+                <option value="4">4</option>
+              </select>
+            </div>
+            <div class="toggles">
+              <label class="check"><input type="checkbox" id="market" checked /> Live market data</label>
+              <label class="check"><input type="checkbox" id="refresh" /> Re-download documents</label>
+            </div>
+          </div>
+          <button class="btn primary" id="run-btn">Run forecast</button>
+          <p class="hint">Typical run: 1–3 minutes. Each request and its JSON output is logged to MySQL.</p>
+
+          <div class="trace" id="trace" hidden>
+            <div class="trace-head">
+              <h3>Agent trace</h3>
+              <span class="timer" id="timer">0.0s</span>
+            </div>
+            <ol id="trace-list"></ol>
+          </div>
+        </aside>
+
+        <div class="results" id="results">
+          <div class="empty" id="empty-state">
+            <h3>No forecast yet</h3>
+            <p>Run an analysis on the left, or open a past run from <a href="#" data-goto="history">History</a>.</p>
+            <ol class="steps">
+              <li><b>Financial data extractor:</b> parses the consolidated P&amp;L and fact sheets, cross-checks with an LLM</li>
+              <li><b>Qualitative analysis:</b> RAG over earnings-call transcripts, grounded to excerpts</li>
+              <li><b>Market data:</b> live NSE price for context</li>
+              <li><b>Guardrails:</b> numbers and citations are checked against tool outputs</li>
+            </ol>
+          </div>
+          <div class="error-card" id="error-card" hidden></div>
+          <div id="report" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ DOCUMENTS ============================ -->
+    <section class="view" id="view-documents">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Document corpus</h2>
+            <p class="muted">Discovered on screener.in, downloaded from BSE / tcs.com and parsed locally. Files in <code>data/raw/manual/</code> take priority.</p>
+          </div>
+          <div class="actions">
+            <button class="btn" id="fin-btn">Check extracted financials</button>
+            <button class="btn primary" id="sync-btn">Sync documents</button>
+          </div>
+        </div>
+        <table class="table" id="docs-table">
+          <thead><tr><th>Quarter</th><th>Type</th><th>Status</th><th>Pages</th><th>Source</th><th>Note</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <pre class="json" id="fin-json" hidden></pre>
+      </div>
+    </section>
+
+    <!-- ============================ HISTORY ============================ -->
+    <section class="view" id="view-history">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Request log</h2>
+            <p class="muted">Read from the MySQL <code>forecast_requests</code> table. Click a successful run to open it.</p>
+          </div>
+          <button class="btn" id="history-refresh">Refresh</button>
+        </div>
+        <table class="table" id="history-table">
+          <thead><tr><th>When</th><th>Status</th><th>Model</th><th>Latency</th><th>Task</th><th>Request ID</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <template id="report-template">
+    <div class="report-head panel">
+      <div>
+        <div class="eyebrow" data-f="eyebrow"></div>
+        <h2 data-f="title"></h2>
+        <p class="lead" data-f="summary"></p>
+      </div>
+      <div class="badges" data-f="badges"></div>
+    </div>
+
+    <div class="kpis" data-f="kpis"></div>
+
+    <div class="grid-2">
+      <div class="panel chart-panel">
+        <h3>Revenue by quarter <span class="unit">₹ crore</span></h3>
+        <div class="chart-box"><canvas data-f="rev-chart" aria-label="Revenue by quarter"></canvas></div>
+      </div>
+      <div class="panel chart-panel">
+        <h3>Margins by quarter <span class="unit">%</span></h3>
+        <div class="chart-box"><canvas data-f="margin-chart" aria-label="Operating and net margin by quarter"></canvas></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Outlook for <span data-f="horizon"></span></h3>
+      <div class="grid-2 tight">
+        <div><div class="label">Revenue</div><p data-f="rev-outlook"></p></div>
+        <div><div class="label">Margins</div><p data-f="margin-outlook"></p></div>
+      </div>
+      <div class="grid-2 tight">
+        <div><div class="label">Key assumptions</div><ul data-f="assumptions"></ul></div>
+        <div><div class="label">Watch items</div><ul data-f="watch"></ul></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Financial trends</h3>
+      <table class="table compact" data-f="trends-table">
+        <thead><tr><th>Metric</th><th>Direction</th><th class="num">Latest</th><th>Commentary</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h3>Management outlook</h3>
+      <div class="sentiment" data-f="sentiment"></div>
+      <p data-f="mgmt-summary"></p>
+      <div class="label">Recurring themes</div>
+      <div class="chips" data-f="themes"></div>
+      <div class="label">Forward-looking statements</div>
+      <ul class="quotes" data-f="fls"></ul>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel"><h3>Risks</h3><ul class="signals" data-f="risks"></ul></div>
+      <div class="panel"><h3>Opportunities</h3><ul class="signals" data-f="opps"></ul></div>
+    </div>
+
+    <div class="panel">
+      <h3>Extracted financial snapshot <span class="unit">deterministic, not LLM-written</span></h3>
+      <div class="table-scroll"><table class="table compact" data-f="snapshot"></table></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel"><h3>Market context</h3><div data-f="market"></div></div>
+      <div class="panel"><h3>Guardrails &amp; run</h3><div data-f="guardrails"></div></div>
+    </div>
+
+    <div class="panel">
+      <h3>Sources</h3>
+      <ul class="sources" data-f="sources"></ul>
+      <p class="muted small" data-f="notes"></p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Raw JSON response</h3>
+        <button class="btn small" data-f="copy">Copy JSON</button>
+      </div>
+      <pre class="json" data-f="json"></pre>
+    </div>
+  </template>
+</body>
+</html>
