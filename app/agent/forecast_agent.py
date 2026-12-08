@@ -89,6 +89,7 @@ class ForecastAgent:
         horizon = max(periods).next().label
         tracer = ToolTracer(on_event=on_event)
         market: list[MarketSnapshot] = []
+        emit({"type": "stage", "stage": "agent_reasoning", "attempt": 1})
         agent = create_agent(
             self.llm_factory(),
             tools=self._tools(tracer, request, market.append),
@@ -106,7 +107,8 @@ class ForecastAgent:
         output: ForecastLLMOutput | None = None
         attempts = 0
         for attempts in range(1, self.settings.agent_max_attempts + 1):
-            emit({"type": "stage", "stage": "agent_reasoning", "attempt": attempts})
+            if attempts > 1:
+                emit({"type": "stage", "stage": "agent_reasoning", "attempt": attempts})
             state = agent.invoke({"messages": messages},
                                  config={"recursion_limit": self.settings.agent_recursion_limit})
             output = state.get("structured_response")
