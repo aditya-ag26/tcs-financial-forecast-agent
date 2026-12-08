@@ -1,0 +1,33 @@
+# --- API ---
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30
+pydantic>=2.7,<3
+pydantic-settings>=2.3
+
+# --- LLM / agent ---
+langchain>=1.0,<2.0
+langchain-core>=1.0,<2.0
+langchain-text-splitters>=1.0
+langchain-openai>=1.0
+langchain-google-genai>=3.0
+# Other providers work too: pip install langchain-anthropic / langchain-groq
+
+# --- RAG ---
+fastembed>=0.5          # local ONNX embeddings, no API key needed
+numpy>=1.26
+
+# --- Documents ---
+httpx>=0.27
+beautifulsoup4>=4.12
+lxml>=5.0
+pdfplumber>=0.11
+tenacity>=8.2
+
+# --- Database (MySQL 8.0) ---
+sqlalchemy>=2.0
+pymysql>=1.1
+cryptography>=42      # required by PyMySQL for MySQL 8 caching_sha2_password auth
+
+# --- Tests ---
+pytest>=8.0
+reportlab>=4.0        # builds synthetic PDFs for parser tests
