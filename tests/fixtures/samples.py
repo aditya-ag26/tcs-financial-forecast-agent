@@ -91,3 +91,31 @@ SCREENER_HTML = """
 </ul></div>
 </body></html>
 """
+
+STATEMENT_Q1 = """TATA CONSULTANCY SERVICES LIMITED
+Statement of Consolidated Audited Financial Results for the quarter ended June 30, 2026
+(₹ crore)
+Particulars Three month period ended Year ended
+June 30, 2026 March 31, 2026 June 30, 2025 March 31, 2026
+1 Revenue from operations 65,000 64,400 61,500 2,52,000
+2 Other income 900 950 980 3,800
+Total income 65,900 65,350 62,480 2,55,800
+(a) Employee benefit expenses 36,500 36,000 34,700 1,42,000
+(c) Finance costs 190 200 170 750
+(d) Depreciation and amortisation expense 1,380 1,350 1,290 5,300
+Total expenses 49,520 48,900 47,100 1,93,550
+Profit before tax 16,380 16,450 15,380 62,250
+Total tax expense 4,180 4,200 3,950 15,900
+Profit for the period 12,200 12,250 11,430 46,350
+Basic and diluted (₹) 33.72 33.86 31.59 128.10
+"""
+
+FACTSHEET_Q1 = """TCS Q1 FY27 Fact Sheet
+Revenue $7,620 Mn
+Constant currency revenue growth 2.1% YoY
+Operating Margin 23.8%
+Net Margin 18.8%
+Workforce 600,120
+LTM voluntary attrition (IT services) 13.6%
+Order book TCV $8.9 Bn
+"""
