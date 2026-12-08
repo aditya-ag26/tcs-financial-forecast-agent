@@ -7,6 +7,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.routes_documents import router as documents_router
+from app.api.routes_forecast import router as forecast_router
 from app.api.routes_system import router as system_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
@@ -37,6 +39,8 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.include_router(system_router)
+    app.include_router(documents_router)
+    app.include_router(forecast_router)
     return app
 
 
